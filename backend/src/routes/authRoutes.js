@@ -1,4 +1,4 @@
-import express from "express";
+import express, { json } from "express";
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 import "dotenv/config";
@@ -64,7 +64,36 @@ router.post('/register', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
-    res.send("greetings world");
+
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({ message: "All feilds are required" });
+        };
+
+        // Check if user exists
+        const user = await User.findOne({ email });
+        if (!user) return res.status(400).json({ message: "Invalid credentials" });
+
+        // Check if password exists
+        const isPasswordCorrect = await user.comparePassword(password);
+        if (!isPasswordCorrect) return res.status(400).json({ messag: "Invalid credentials" })
+
+        // Generate token
+        const token = generateToken(user._id);
+
+        res.status(201).json({
+            token,
+            user: {
+                id: user._id,
+                username: user.username,
+                profileImage: user.profileImage
+            },
+        });
+    } catch (error) {
+        console.log("Error in login route", error);
+        res.status(500).json({ message: "Internal server error" });
+    };
 })
 
 
