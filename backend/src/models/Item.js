@@ -13,19 +13,41 @@ const itemSchema = new mongoose.Schema({
         required: true,
     },
 
-    qty: {
+    protein: {
         type: Number,
-        min: 1,
-        max: 5000,
-        required: true, 
+        required: false,
     },
 
-    image: {
+    carbs: {
+        type: Number,
+        required: false
+    },
+
+    fat: {
+        type: Number,
+        required: false
+    },
+
+    iconID: {
         type: String,
-        required: true,
+        required: true
     },
 
-    tag: "Food",
+    iconURL: {
+        type: String,
+        required: true
+    },
+
+    iconName: {
+        type: String,
+        required: true
+    },
+
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: false,
+    }
 
 }, { timestamps: true });
 

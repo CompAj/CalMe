@@ -68,7 +68,7 @@ router.post('/new', protectRoute, async (req, res) => {
 
 
 // Adds the food after search
-router.post('/add/:id', async (req, res) => {
+router.post('/add/:id', protectRoute, async (req, res) => {
     try {
 
         const id = req.params.id;
@@ -89,9 +89,9 @@ router.post('/add/:id', async (req, res) => {
             iconID: itemTemplate.iconID,
             iconURL: itemTemplate.iconURL,
             iconName: itemTemplate.iconName,
-        }); 
+        });
 
-        await item.save(); 
+        await item.save();
         res.status(201).json({
             item
         });
@@ -100,7 +100,6 @@ router.post('/add/:id', async (req, res) => {
         console.log("Error is itemRoutes", error);
         res.status(500).json({ messsage: "Internal server error" })
     }
-
 })
 
 
@@ -109,65 +108,50 @@ router.post('/add/:id', async (req, res) => {
 /**
  * Search with pagination (Might move to a seperate route)
  */
-// router.get('/search', protectRoute, async (req, res) => {
-//     try {
-
-//         const page = req.query.page || 1;
-//         const limit = req.query.limit || 5;
-//         const skip = (page - 1) * limit;
-
-//         const items = await Item.find()
-//             .sort()
-//             .skip(skip)
-//             .limit(limit)
-//             .populate("user", "username");
-
-//         res.status(200).json({
-//             items
-//         });
-
-//     } catch (error) {
-//         console.log("Error in itemRoutes", error);
-//         res.status(500).json({ message: "Internal server error" });
-//     }
-// });
-
-
-/**
- * Grabs items and returns a copy 
- */
-router.get('/:id', protectRoute, async (req, res) => {
+router.get('/search', protectRoute, async (req, res) => {
     try {
 
-        const id = req.params.id;
+        const page = req.query.page || 1;
+        const limit = req.query.limit || 5;
+        const skip = (page - 1) * limit;
 
-        const item = await Item.findById(id);
+        const items = await Item.find()
+            .sort()
+            .skip(skip)
+            .limit(limit)
+            .populate("user", "username");
 
-        const itemCopy = {
-            _id: item.id,
-            name: item.name,
-            calories: item.calories,
-            qty: item.qty,
-            iconName: item.iconName,
-            iconURL: item.iconURL,
-            iconID: item.iconID,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-            copy: true,
-        };
-
-        res.status(201).json({
-            item: itemCopy
+        res.status(200).json({
+            items
         });
 
     } catch (error) {
-        console.log('Error in itemRoutes', error);
-        res.status(500).json({ message: "Item not found" });
+        console.log("Error in itemRoutes", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+});
+
+// Deletes item for templates
+router.delete('/template/:id', async (req, res) => {
+    try {
+        const id = req.params.id;
+        const itemTemplate = await ItemTemplate.findById(id);
+        if (!itemTemplate) return res.status(400).json({ message: "Invlaid ID" });
+
+        if (itemTemplate.user.toString() !== req.user._id) return res.status(401).json("Unauthorized");
+
+        await itemTemplate.deleteOne();
+
+        res.json({ message: "Item template deleted successfully" });
+
+    } catch (error) {
+        console.log("Error in the itemsRoute", error);
+        res.status(500).json({ message: "Internal server error" });
     }
 })
 
 
-// Delete Route
+// Delete Route for items
 router.delete('/:id', async (req, res) => {
 
     try {
@@ -185,5 +169,10 @@ router.delete('/:id', async (req, res) => {
         console.log("Error in the itemsRoute", error);
         res.status(500).json({ message: "Internal server error" });
     }
-})
+});
+
+
+
+
+
 export default router; 
