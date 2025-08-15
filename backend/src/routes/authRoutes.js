@@ -2,6 +2,7 @@ import express, { json } from "express";
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 import "dotenv/config";
+import protectRoute from "../middleware/auth.middleware.js";
 const router = express.Router();
 
 const generateToken = (userId) => {
@@ -53,7 +54,8 @@ router.post('/register', async (req, res) => {
             user: {
                 id: user._id,
                 username: user.username,
-                profileImage: user.profileImage
+                profileImage: user.profileImage,
+                email: user.email,
             }
         })
 
@@ -87,7 +89,8 @@ router.post('/login', async (req, res) => {
             user: {
                 id: user._id,
                 username: user.username,
-                profileImage: user.profileImage
+                profileImage: user.profileImage,
+                email: user.email,
             },
         });
     } catch (error) {
@@ -96,5 +99,36 @@ router.post('/login', async (req, res) => {
     };
 })
 
+router.post('/get-token', protectRoute, async (req, res) => {
+    const credentials = Buffer.from(`${process.env.CLIENT_ID}:${process.env.CLIENT_PASSWORD}`).toString('base64');
+    const body = new URLSearchParams({
+        grant_type: 'client_credentials',
+        scope: 'basic'
+    });
+
+    try {
+
+        const response = await fetch('https://oauth.fatsecret.com/connect/token', {
+            method: "POST",
+            headers: {
+                'Content-Type': "application/x-www-form-urlencoded",
+                'Authorization': `Basic ${credentials}`
+            },
+            body: body.toString()
+        })
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(JSON.stringify(errorData));
+        }
+
+        const data = await response.json();
+        return res.json(data);
+
+    } catch (error) {
+        res.status(500).json({ message: "Internal server error", success: false })
+        console.log('Error in authRoutes', error);
+    }
+})
 
 export default router; 
