@@ -12,17 +12,42 @@ import {
 } from 'react-native';
 import Dumbell from '../../assets/dumbells.png';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
+import { useAuthStore } from '../../store/authStore.js';
+
 export default function index() {
   const { width } = Dimensions.get("window");
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassowrd, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const { login, isLoading, checkAuth, user, logout } = useAuthStore();
 
-  const handleLogin = () => {
+  // Check Auth for pervious login
 
+  // useEffect(() => {
+  //   const authenticateUser = async () => {
+  //     try {
+  //       const isAuthenticated = await checkAuth();
+  //       if (!user) {
+  //         console.log("User not authenticated or session expired. Staying on login screen.");
+  //         logout();
+  //       } else {
+
+  //         console.log("User authenticated, redirecting to home if not already there.");
+  //       }
+  //     } catch (error) {
+  //       console.log("Authentication Error", error);
+  //       logout();
+  //     }
+  //   };
+
+  //   authenticateUser();
+  // }, []);
+  
+  const handleLogin = async () => {
+    const result = await login(email, password);
+    if (!result.success) Alert.alert("Error", result.error);
   };
 
   return (

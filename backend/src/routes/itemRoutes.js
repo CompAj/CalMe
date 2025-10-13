@@ -108,28 +108,28 @@ router.post('/add/:id', protectRoute, async (req, res) => {
 /**
  * Search with pagination (Might move to a seperate route)
  */
-router.get('/search', protectRoute, async (req, res) => {
-    try {
+// router.get('/search', protectRoute, async (req, res) => {
+//     try {
 
-        const page = req.query.page || 1;
-        const limit = req.query.limit || 5;
-        const skip = (page - 1) * limit;
+//         const page = req.query.page || 1;
+//         const limit = req.query.limit || 5;
+//         const skip = (page - 1) * limit;
 
-        const items = await Item.find()
-            .sort()
-            .skip(skip)
-            .limit(limit)
-            .populate("user", "username");
+//         const items = await Item.find()
+//             .sort()
+//             .skip(skip)
+//             .limit(limit)
+//             .populate("user", "username");
 
-        res.status(200).json({
-            items
-        });
+//         res.status(200).json({
+//             items
+//         });
 
-    } catch (error) {
-        console.log("Error in itemRoutes", error);
-        res.status(500).json({ message: "Internal server error" });
-    }
-});
+//     } catch (error) {
+//         console.log("Error in itemRoutes", error);
+//         res.status(500).json({ message: "Internal server error" });
+//     }
+// });
 
 // Deletes item for templates
 router.delete('/template/:id', async (req, res) => {
@@ -172,6 +172,127 @@ router.delete('/:id', async (req, res) => {
 });
 
 
+router.post('/search', async (req, res) => {
+    const { search, token, pageNumber } = req.body;
+    // Needs to be some validation checks here
+    const body = new URLSearchParams({
+        method: "foods.search",
+        search_expression: search,
+        format: "json",
+        max_results: "10",
+        page_number: `${pageNumber}`
+    })
+
+    try {
+        const response = await fetch('https://platform.fatsecret.com/rest/server.api', {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Authorization": `Bearer ${token}`
+            },
+
+            body: body.toString()
+        })
+
+        // Need to do an error check here
+
+        const data = await response.json();
+        if (data.foods && data.foods.food) {
+            const foods = data.foods.food;
+            const parsedFoods = Array.isArray(foods) ? foods.map(parseFoodDescription) : [parseFoodDescription(foods)];
+            data.foods.food = parsedFoods;
+        }
+
+        return res.status(200).json(data);
+
+
+    } catch (error) {
+        console.log("Error in itemRoutes", error);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+})
+
+
+function parseFoodDescription(foodItem) {
+    const description = foodItem.food_description;
+
+    // Check if the description exists and is a string
+    if (!description || typeof description !== 'string') {
+        return {
+            ...foodItem,
+            nutritionalInfo: {}
+        };
+    }
+
+    // Safely split the string by the " - " to remove the "Per 100g" part
+    const cleanDescription = description.split(' - ')[1];
+
+    if (!cleanDescription) {
+        return {
+            ...foodItem,
+            nutritionalInfo: {}
+        };
+    }
+
+    const parts = cleanDescription.split('|');
+    const nutritionalInfo = {};
+
+    parts.forEach(part => {
+        const [key, valueString] = part.split(':');
+        if (key && valueString) {
+            const trimmedKey = key.trim().toLowerCase();
+            const trimmedValue = valueString.trim();
+
+            const value = parseFloat(trimmedValue);
+            const unit = trimmedValue.replace(/[0-9.]/g, '');
+
+            if (!isNaN(value)) {
+                nutritionalInfo[trimmedKey] = {
+                    value: value,
+                    unit: unit
+                };
+            }
+        }
+    });
+
+    return {
+        ...foodItem,
+        nutritionalInfo: nutritionalInfo
+    };
+}
+
+
+router.post('/get_item', async (req, res) => {
+    const { itemID, token } = req.body;
+    const body = new URLSearchParams({
+        method: 'food.get.v4',
+        food_id: itemID,
+        format: 'json'
+    });
+    try {
+
+        const response = await fetch('https://platform.fatsecret.com/rest/food/v4', {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Authorization": `Bearer ${token}`
+            },
+
+            body: body.toString()
+        })
+
+        const data = await response.json();
+        console.log(data);
+        return res.status(200).json({ data });
+
+
+    } catch (error) {
+        console.log('Error in itemsRoutes', error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+
+
+})
 
 
 export default router; 

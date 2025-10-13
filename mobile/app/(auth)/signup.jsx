@@ -10,7 +10,7 @@ export default function signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassowrd, setShowPassword] = useState(false);
-  const { user, isLoading, register } = useAuthStore();
+  const { isLoading, register } = useAuthStore();
   const handleSignUp = async () => {
     const result = await register(username, email, password);
     if (!result.success) Alert.alert("Error", result.error);
